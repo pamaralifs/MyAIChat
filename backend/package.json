@@ -1,0 +1,17 @@
+{
+  "name": "ollama-express-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server_to_api_local_lab.js",
+    "devOpenAI": "node --watch server_to_api_openai.js",
+    "devMyUbuntuServer": "node --watch server_to_api_my_ubuntu_server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "openai": "^7.62.0"
+  }
+}

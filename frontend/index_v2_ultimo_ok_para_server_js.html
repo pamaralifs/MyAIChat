@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>SNCT - IFS | Integração de APIs de IA</title>
+  <style>
+    :root {
+      --ifs-verde-escuro: #0d521e;
+      --ifs-verde-base: #13732A;
+      --ifs-verde-medio: #1b9438;
+      --ifs-verde-claro-btn: #168230;
+      --ifs-verde-item: #cce8d3;
+      --ifs-verde-item-hover: #b6dec0;
+      --ifs-verde-sidebar: #e3f1e7;
+      --ifs-verde-suave: #e7f4ea;
+      --ifs-verde-borda: #bce0c4;
+      --ifs-fundo-pagina: #f2f8f4;
+      --ifs-vermelho-detalhe: #c8191e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; display: flex; height: 100vh; background: var(--ifs-fundo-pagina); color: #1f1f1f; }
+
+    /* Barra Lateral (Fundo claro para realçar os botões verdes) */
+    #sidebar {
+      width: 280px;
+      background: var(--ifs-verde-sidebar);
+      color: #143d1e;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      border-right: 1px solid var(--ifs-verde-borda);
+    }
+
+    /* Botão Nova Conversa (Mesma cor do botão Enviar: #13732A) */
+    #btnNovaConversa {
+      background: var(--ifs-verde-base);
+      color: #fff;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 14px;
+      text-align: left;
+      box-shadow: 0 2px 4px rgba(19, 115, 42, 0.2);
+      transition: background 0.2s;
+    }
+    #btnNovaConversa:hover { background: var(--ifs-verde-escuro); }
+    
+    /* Lista de Conversas Salvas (Verdes mais claros) */
+    #listaConversas { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .item-conversa {
+      padding: 9px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      background: var(--ifs-verde-item);
+      color: #113b1c;
+      border: 1px solid var(--ifs-verde-borda);
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .item-conversa:hover { background: var(--ifs-verde-item-hover); }
+    .item-conversa.ativa {
+      background: var(--ifs-verde-claro-btn);
+      color: #fff;
+      font-weight: 600;
+      border-color: var(--ifs-verde-medio);
+    }
+    
+    .titulo-conversa { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .input-renomear { flex: 1; background: #fff; color: #113b1c; border: 1px solid var(--ifs-verde-base); border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; width: 100%; }
+    
+    .acoes-conversa { display: flex; gap: 2px; flex-shrink: 0; }
+    .btn-acao { background: none; border: none; color: #2b5e38; cursor: pointer; font-size: 13px; padding: 3px 6px; border-radius: 4px; }
+    .item-conversa.ativa .btn-acao { color: #e7f4ea; }
+    .btn-acao:hover { background: rgba(0, 0, 0, 0.08); }
+    .item-conversa.ativa .btn-acao:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    .btn-excluir:hover { color: #c8191e !important; background: rgba(200, 25, 30, 0.12) !important; }
+    
+    #infoArmazenamento { font-size: 11px; color: #3b6946; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ifs-verde-borda); font-weight: 500; }
+
+    /* Área Principal e Cabeçalho Institucional */
+    #main { flex: 1; display: flex; flex-direction: column; max-width: 960px; margin: 0 auto; width: 100%; padding: 16px 20px; }
+    
+    #headerEvento {
+      background: linear-gradient(135deg, var(--ifs-verde-base) 0%, var(--ifs-verde-medio) 100%);
+      color: #fff;
+      padding: 16px 22px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 8px rgba(19, 115, 42, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo-ifs-box {
+      background: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .header-textos { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .header-centralizado { text-align: center; }
+    .header-centralizado h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .header-centralizado h2 { font-size: 15px; font-weight: 600; color: #e7f4ea; margin-top: 2px; }
+    .header-centralizado h3 { font-size: 14px; font-weight: 500; color: #d5e8d9; margin-top: 2px; }
+
+    .header-esquerda {
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.5;
+      background: rgba(0, 0, 0, 0.14);
+      padding: 8px 12px;
+      border-radius: 6px;
+      border-left: 3px solid #8ce09f;
+    }
+
+    /* Área de Mensagens */
+    #chat { flex: 1; background: #fff; border: 1px solid var(--ifs-verde-borda); border-radius: 10px; overflow-y: auto; padding: 20px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .msg { line-height: 1.55; white-space: pre-wrap; max-width: 85%; padding: 12px 15px; border-radius: 10px; font-size: 15px; }
+    /* .user { align-self: flex-end; background: var(--ifs-verde-base); color: #fff; } */
+    /* Depois (verde um pouco mais claro, mantendo o texto branco legível): */
+    .user { 
+        align-self: flex-end; 
+        background: #1b8a36; /* Um tom mais escuro que o #e7f4ea do assistente */
+        color: #fff;      /* Texto escuro para manter o contraste legível */
+        border: 1px solid #13732A;
+    }
+    .assistant { align-self: flex-start; background: var(--ifs-verde-suave); color: #16301c; border: 1px solid var(--ifs-verde-borda); }
+    .vazio { margin: auto; color: #5c7a63; text-align: center; }
+
+    /* Formulário */
+    form { display: flex; gap: 10px; }
+    input#input { flex: 1; padding: 12px 14px; border: 1px solid var(--ifs-verde-borda); border-radius: 8px; font-size: 15px; outline: none; background: #fff; }
+    input#input:focus { border-color: var(--ifs-verde-base); box-shadow: 0 0 0 2px rgba(19, 115, 42, 0.15); }
+    button[type="submit"] { padding: 12px 24px; background: var(--ifs-verde-base); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    button[type="submit"]:hover { background: var(--ifs-verde-escuro); }
+    button[type="submit"]:disabled { background: #8bb896; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <!-- Barra Lateral -->
+  <aside id="sidebar">
+    <button id="btnNovaConversa">+ Nova Conversa</button>
+    <div id="listaConversas"></div>
+    <div id="infoArmazenamento">Uso: 0 KB / 4096 KB</div>
+  </aside>
+
+  <!-- Área Principal -->
+  <main id="main">
+    <header id="headerEvento">
+      <!-- Logotipo Oficial dos Institutos Federais (SVG embutido) -->
+      <div class="logo-ifs-box" title="Instituto Federal de Sergipe">
+        <svg width="46" height="62" viewBox="0 0 96 130" xmlns="http://w3.org">
+          <circle cx="15" cy="15" r="14" fill="#c8191e"/>
+          <rect x="34" y="1" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="67" y="1" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="1" y="34" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="34" y="34" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="1" y="67" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="34" y="67" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="67" y="67" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="1" y="100" width="28" height="28" rx="4" fill="#13732A"/>
+          <rect x="34" y="100" width="28" height="28" rx="4" fill="#13732A"/>
+        </svg>
+      </div>
+
+      <div class="header-textos">
+        <div class="header-centralizado">
+          <h1>IFS - Instituto Federal de Sergipe</h1>
+          <h2>Curso de Análise e Desenvolvimento de Sistemas - Campus Aracaju</h2>
+          <h3>SNCT - Semana Nacional de Ciência e Tecnologia</h3>
+        </div>
+        <div class="header-esquerda">
+          <p><strong>Professor:</strong> Paulo do Amaral Costa</p>
+          <p><strong>Oficina/Minicurso:</strong> Integração de APIs de IA em Aplicações Web</p>
+          <p><strong>Carga Horária:</strong> 4h &mdash; <strong>Data:</strong> 01/12/2026</p>
+        </div>
+      </div>
+    </header>
+
+    <div id="chat"></div>
+    <form id="form">
+      <input type="text" id="input" placeholder="Envie uma mensagem para a IA..." required autocomplete="off" />
+      <button type="submit" id="btnEnviar">Enviar</button>
+    </form>
+  </main>
+    <script>
+    const STORAGE_KEY = 'chat_ollama_multi_v1';
+    const API_URL = 'http://localhost:3000/chat';
+    const SYSTEM_PROMPT = { role: 'system', content: 'Você é um assistente prestativo e objetivo.' };
+
+    const listaConversasDiv = document.getElementById('listaConversas');
+    const chatDiv = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const btnEnviar = document.getElementById('btnEnviar');
+    const infoArmazenamento = document.getElementById('infoArmazenamento');
+
+    let conversas = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let conversaAtivaId = conversas.length > 0 ? conversas.id : null;
+
+    if (!conversaAtivaId) {
+      criarNovaConversa(false);
+    }
+
+    function salvarConversasSeguro() {
+      const LIMITE_SEGURO_BYTES = 4 * 1024 * 1024;
+
+      while (
+        new Blob([JSON.stringify(conversas)]).size > LIMITE_SEGURO_BYTES &&
+        conversas.length > 1
+      ) {
+        conversas.pop();
+      }
+
+      while (conversas.length > 0) {
+        try {
+          const jsonString = JSON.stringify(conversas);
+          localStorage.setItem(STORAGE_KEY, jsonString);
+
+          const kbUsados = (new Blob([jsonString]).size / 1024).toFixed(1);
+          infoArmazenamento.textContent = `Uso: ${kbUsados} KB / 4096 KB`;
+          break;
+        } catch (erro) {
+          if (erro.name === 'QuotaExceededError' && conversas.length > 1) {
+            conversas.pop();
+          } else {
+            console.error('Erro ao salvar no localStorage:', erro);
+            break;
+          }
+        }
+      }
+    }
+
+    function criarNovaConversa(salvar = true) {
+      const nova = {
+        id: Date.now().toString(),
+        titulo: 'Conversa em andamento...',
+        mensagens: [{ ...SYSTEM_PROMPT }]
+      };
+      conversas.unshift(nova);
+      conversaAtivaId = nova.id;
+      if (salvar) salvarConversasSeguro();
+      renderizarTudo();
+    }
+
+    function iniciarRenomear(conv, itemDiv, spanTitulo, event) {
+      event.stopPropagation();
+
+      const inputEdit = document.createElement('input');
+      inputEdit.type = 'text';
+      inputEdit.className = 'input-renomear';
+      inputEdit.value = conv.titulo;
+      inputEdit.onclick = (e) => e.stopPropagation();
+
+      let finalizado = false;
+      const confirmarEdicao = () => {
+        if (finalizado) return;
+        finalizado = true;
+        const novoTitulo = inputEdit.value.trim();
+        if (novoTitulo) {
+          conv.titulo = novoTitulo;
+          salvarConversasSeguro();
+        }
+        renderizarSidebar();
+      };
+
+      inputEdit.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          confirmarEdicao();
+        } else if (e.key === 'Escape') {
+          finalizado = true;
+          renderizarSidebar();
+        }
+      };
+
+      inputEdit.onblur = confirmarEdicao;
+
+      itemDiv.replaceChild(inputEdit, spanTitulo);
+      inputEdit.focus();
+      inputEdit.select();
+    }
+
+    function excluirConversa(id, event) {
+      event.stopPropagation();
+      conversas = conversas.filter(c => c.id !== id);
+
+      if (conversas.length === 0) {
+        criarNovaConversa(true);
+        return;
+      }
+
+      if (conversaAtivaId === id) {
+        conversaAtivaId = conversas.id;
+      }
+      salvarConversasSeguro();
+      renderizarTudo();
+    }
+
+    function obterConversaAtiva() {
+      return conversas.find(c => c.id === conversaAtivaId);
+    }
+
+    function renderizarSidebar() {
+      listaConversasDiv.innerHTML = '';
+      conversas.forEach(conv => {
+        const item = document.createElement('div');
+        item.className = `item-conversa ${conv.id === conversaAtivaId ? 'ativa' : ''}`;
+        item.onclick = () => {
+          conversaAtivaId = conv.id;
+          renderizarTudo();
+        };
+
+        const spanTitulo = document.createElement('span');
+        spanTitulo.className = 'titulo-conversa';
+        spanTitulo.textContent = conv.titulo;
+        spanTitulo.title = conv.titulo;
+
+        const acoesDiv = document.createElement('div');
+        acoesDiv.className = 'acoes-conversa';
+
+        const btnRenomear = document.createElement('button');
+        btnRenomear.className = 'btn-acao';
+        btnRenomear.textContent = '✎';
+        btnRenomear.title = 'Renomear conversa';
+        btnRenomear.onclick = (e) => iniciarRenomear(conv, item, spanTitulo, e);
+
+        const btnDel = document.createElement('button');
+        btnDel.className = 'btn-acao btn-excluir';
+        btnDel.textContent = '✕';
+        btnDel.title = 'Excluir conversa';
+        btnDel.onclick = (e) => excluirConversa(conv.id, e);
+
+        acoesDiv.appendChild(btnRenomear);
+        acoesDiv.appendChild(btnDel);
+
+        item.appendChild(spanTitulo);
+        item.appendChild(acoesDiv);
+        listaConversasDiv.appendChild(item);
+      });
+    }
+
+    function renderizarChat() {
+      chatDiv.innerHTML = '';
+      const ativa = obterConversaAtiva();
+      if (!ativa) return;
+
+      const visiveis = ativa.mensagens.filter(m => m.role !== 'system');
+      if (visiveis.length === 0) {
+        chatDiv.innerHTML = '<div class="vazio">Inicie uma nova conversa digitando abaixo.</div>';
+        return;
+      }
+
+      visiveis.forEach(msg => {
+        const div = document.createElement('div');
+        div.className = `msg ${msg.role}`;
+        div.textContent = msg.content;
+        chatDiv.appendChild(div);
+      });
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+
+    function renderizarTudo() {
+      renderizarSidebar();
+      renderizarChat();
+      const kbUsados = (new Blob([JSON.stringify(conversas)]).size / 1024).toFixed(1);
+      infoArmazenamento.textContent = `Uso: ${kbUsados} KB / 4096 KB`;
+    }
+
+    document.getElementById('btnNovaConversa').addEventListener('click', () => {
+      criarNovaConversa(true);
+      input.focus();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pergunta = input.value.trim();
+      if (!pergunta) return;
+
+      const ativa = obterConversaAtiva();
+      if (!ativa) return;
+
+      if (ativa.mensagens.length === 1 && ativa.titulo === 'Conversa em andamento...') {
+        ativa.titulo = pergunta.length > 32 ? pergunta.slice(0, 32) + '...' : pergunta;
+      }
+
+      conversas = [ativa, ...conversas.filter(c => c.id !== ativa.id)];
+
+      input.value = '';
+      input.disabled = true;
+      btnEnviar.disabled = true;
+
+      ativa.mensagens.push({ role: 'user', content: pergunta });
+      renderizarTudo();
+
+      const iaDiv = document.createElement('div');
+      iaDiv.className = 'msg assistant';
+      iaDiv.textContent = '...';
+      chatDiv.appendChild(iaDiv);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: ativa.mensagens })
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let respostaCompleta = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          respostaCompleta += decoder.decode(value, { stream: true });
+          iaDiv.textContent = respostaCompleta;
+          chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        ativa.mensagens.push({ role: 'assistant', content: respostaCompleta });
+        salvarConversasSeguro();
+      } catch (erro) {
+        iaDiv.textContent = '[Erro: Verifique se o servidor Express (porta 3000) e o Ollama estão rodando]';
+      } finally {
+        input.disabled = false;
+        btnEnviar.disabled = false;
+        input.focus();
+      }
+    });
+
+    renderizarTudo();
+  </script>
+</body>
+</html>
+
